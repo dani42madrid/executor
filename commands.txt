@@ -1,0 +1,51 @@
+# Build
+
+# 1) Build the project
+make
+
+# Prepare small input files used in the tests
+printf "hello world\nthis is a pipex test with the word hello\n" > infile
+printf "one\ntwo\nthree\nhello\n" > infile2
+
+# 2) Basic two-command pipeline (equivalent to: < infile grep hello | wc -l > outfile)
+./pipex infile "grep hello" "wc -l" outfile
+cat outfile
+
+# 3) Multiple pipes (3 commands)
+# Equivalent to: < infile2 grep hello | tr a-z A-Z | wc -c > out_multi
+./pipex infile2 "grep hello" "tr a-z A-Z" "wc -c" out_multi
+cat out_multi
+
+# 4) Absolute path and arguments
+# Use an absolute command path with arguments
+./pipex infile "/bin/grep hello" "wc -l" out_abs
+cat out_abs
+
+# 5) Commands with quoted arguments (verify splitter behavior)
+./pipex infile "echo \"hello world\"" "wc -c" out_quoted
+cat out_quoted
+
+# 6) Non-existent command -> should print command not found and exit with 127
+./pipex infile "nosuchcommand" "wc -l" out_fail || echo "exit=$?"
+
+# 7) here_doc (heredoc) mode
+# This should behave like: cmd << LIMITER | cmd1 >> outfile (append)
+# Provide limiter lines via a heredoc to the program's stdin
+printf "line1\nline2\nLIMITER\n" | ./pipex here_doc LIMITER "cat" "wc -l" out_heredoc
+cat out_heredoc
+
+# 8) here_doc append behavior: run again to confirm append
+printf "another\nLIMITER\n" | ./pipex here_doc LIMITER "cat" "wc -l" out_heredoc
+cat out_heredoc
+
+# 9) Edge cases
+# Empty command string -> should exit with 127 or error
+./pipex infile "" "wc -l" out_empty || echo "exit=$?"
+
+# 10) Cleanup
+rm -f infile infile2 outfile out_multi out_abs out_quoted out_fail out_heredoc out_empty
+
+# Notes
+# - If your shell or environment requires full paths to the executable, prefix with ./pipex
+# - For interactive heredoc testing you can run the here_doc command and type lines manually, ending with LIMITER on its own line.
+# - Inspect stderr output for error messages when tests fail.
